@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#111827">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Taşınmaz">
+<title>Taşınmaz Hisse Takip</title>
+<script>
+// PWA Manifest
+const mf={name:"Taşınmaz Hisse Takip",short_name:"Taşınmaz",start_url:".",display:"standalone",background_color:"#f9f8f5",theme_color:"#111827",icons:[{src:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='32' fill='%23111827'/%3E%3Ctext x='96' y='136' font-size='96' text-anchor='middle' fill='white'%3E%F0%9F%8F%9B%3C/text%3E%3C/svg%3E",sizes:"192x192",type:"image/svg+xml"}]};
+const bl=new Blob([JSON.stringify(mf)],{type:"application/json"});
+const ml=document.createElement("link");ml.rel="manifest";ml.href=URL.createObjectURL(bl);
+document.head.appendChild(ml);
+if('serviceWorker' in navigator){
+  const sw=`self.addEventListener('install',e=>{self.skipWaiting()});self.addEventListener('fetch',e=>{e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)))})`;
+  navigator.serviceWorker.register(URL.createObjectURL(new Blob([sw],{type:'application/javascript'}))).catch(()=>{});
+}
+</script>
+<style>
+:root{
+  --bg:#f9f8f5;--surface:#fff;--surface2:#f3f1ec;--surface3:#ebe8e0;
+  --border:rgba(0,0,0,0.07);--border2:rgba(0,0,0,0.13);
+  --text:#111827;--text2:#6b7280;--text3:#9ca3af;
+  --accent:#111827;--accent-l:#374151;
+  --green:#065f46;--green-bg:#d1fae5;--green-bd:#a7f3d0;
+  --blue:#1e40af;--blue-bg:#dbeafe;--blue-bd:#93c5fd;
+  --amber:#92400e;--amber-bg:#fef3c7;--amber-bd:#fcd34d;
+  --red:#991b1b;--red-bg:#fee2e2;--red-bd:#fca5a5;
+  --purple:#5b21b6;--purple-bg:#ede9fe;--purple-bd:#c4b5fd;
+  --r:10px;--r-sm:7px;
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#0d1117;--surface:#161b22;--surface2:#21262d;--surface3:#30363d;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.14);
+  --text:#e6edf3;--text2:#8b949e;--text3:#6e7681;
+  --accent:#e6edf3;--accent-l:#c9d1d9;
+  --green:#34d399;--green-bg:#064e3b;--green-bd:#065f46;
+  --blue:#60a5fa;--blue-bg:#1e3a5f;--blue-bd:#1d4ed8;
+  --amber:#fcd34d;--amber-bg:#451a03;--amber-bd:#78350f;
+  --red:#f87171;--red-bg:#450a0a;--red-bd:#7f1d1d;
+  --purple:#a78bfa;--purple-bg:#2e1065;--purple-bd:#4c1d95;
+}}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overscroll-behavior:none}
+body{font-family:-apple-system,'Helvetica Neue',Arial,sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.5;overflow-x:hidden}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+#topbar{background:var(--surface);border-bottom:1px solid var(--border2);padding:11px 16px;display:flex;align-items:center;gap:10px;flex-shrink:0;z-index:200}
+#topbar-title{font-size:16px;font-weight:600;letter-spacing:-0.2px;flex:1}
+#content{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+#navbar{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border2);display:flex;padding:8px 0 calc(8px + env(safe-area-inset-bottom));z-index:200}
+.nb{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:none;cursor:pointer;color:var(--text3);font-size:11px;font-family:inherit;padding:4px 0;transition:color .15s}
+.nb.on{color:var(--text)}
+.nb svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sec{display:none;padding:16px;max-width:700px;margin:0 auto}
+.sec.on{display:block}
+/* Search */
+.sbar{position:relative;margin-bottom:12px}
+.sbar input{width:100%;padding:11px 14px 11px 40px;border:1px solid var(--border2);border-radius:var(--r-sm);background:var(--surface);color:var(--text);font-size:15px;font-family:inherit;outline:none;transition:border-color .15s}
+.sbar input:focus{border-color:var(--text3)}
+.sbar-ic{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--text3);width:17px;height:17px;pointer-events:none}
+/* Cards */
+.card{background:var(--surface);border-radius:var(--r);border:1px solid var(--border);margin-bottom:10px;overflow:hidden;cursor:pointer;transition:border-color .15s}
+.card:active{background:var(--surface2)}
+.card-head{padding:13px 14px 10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.card-title{font-size:15px;font-weight:600;line-height:1.3}
+.card-sub{font-size:13px;color:var(--text2);margin-top:2px}
+.card-body{padding:0 14px 13px;display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.cstat{background:var(--surface2);border-radius:6px;padding:8px 10px}
+.cstat-l{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.3px;margin-bottom:2px}
+.cstat-v{font-size:13px;font-weight:500}
+/* Badges */
+.bdg{display:inline-flex;align-items:center;font-size:11px;font-weight:500;padding:3px 8px;border-radius:20px;border:1px solid transparent;white-space:nowrap}
+.bdg-g{background:var(--green-bg);color:var(--green);border-color:var(--green-bd)}
+.bdg-b{background:var(--blue-bg);color:var(--blue);border-color:var(--blue-bd)}
+.bdg-a{background:var(--amber-bg);color:var(--amber);border-color:var(--amber-bd)}
+.bdg-p{background:var(--purple-bg);color:var(--purple);border-color:var(--purple-bd)}
+.bdg-r{background:var(--red-bg);color:var(--red);border-color:var(--red-bd)}
+/* Stats */
+.sgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px}
+@media(min-width:480px){.sgrid{grid-template-columns:repeat(4,1fr)}}
+.scard{background:var(--surface2);border-radius:var(--r-sm);padding:14px}
+.sc-l{font-size:12px;color:var(--text2);margin-bottom:4px}
+.sc-v{font-size:21px;font-weight:600;line-height:1.1}
+.sc-u{font-size:12px;color:var(--text3);margin-top:2px}
+/* Section header */
+.sec-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.sec-hdr h2{font-size:17px;font-weight:600}
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:var(--r-sm);border:1px solid var(--border2);background:var(--surface);color:var(--text);font-size:14px;font-family:inherit;cursor:pointer;font-weight:500;transition:background .15s}
+.btn:hover{background:var(--surface2)}
+.btn-primary{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.btn-primary:hover{background:var(--accent-l)}
+.btn-sm{padding:6px 12px;font-size:13px}
+/* Modal */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:500;align-items:flex-end;justify-content:center}
+.modal-bg.on{display:flex}
+.modal{background:var(--surface);border-radius:var(--r) var(--r) 0 0;width:100%;max-width:700px;max-height:88vh;overflow-y:auto;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+@media(min-width:600px){.modal-bg{align-items:center}.modal{border-radius:var(--r);max-height:80vh}}
+.modal-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.modal-hdr h3{font-size:17px;font-weight:600;flex:1;padding-right:8px}
+.modal-close{background:var(--surface2);border:none;border-radius:50%;width:30px;height:30px;cursor:pointer;font-size:16px;color:var(--text);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+/* Detail rows */
+.dr{display:flex;justify-content:space-between;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--border);gap:12px}
+.dr:last-child{border-bottom:none}
+.dr-l{font-size:13px;color:var(--text2);flex-shrink:0}
+.dr-v{font-size:14px;font-weight:500;text-align:right;word-break:break-all}
+/* Table */
+.tbl-w{overflow-x:auto;border-radius:var(--r-sm);border:1px solid var(--border);margin-bottom:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:var(--surface2);padding:9px 11px;text-align:left;font-weight:500;color:var(--text2);border-bottom:1px solid var(--border2);white-space:nowrap;font-size:11px;text-transform:uppercase;letter-spacing:.3px}
+td{padding:9px 11px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--surface2)}
+/* Import */
+#drop-zone{border:2px dashed var(--border2);border-radius:var(--r);padding:28px 20px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;margin-bottom:14px}
+#drop-zone.drag{border-color:var(--blue);background:var(--blue-bg)}
+/* Tabs */
+.tabs{display:flex;gap:3px;margin-bottom:14px;background:var(--surface2);border-radius:var(--r-sm);padding:4px}
+.tab{flex:1;padding:7px 4px;text-align:center;font-size:13px;font-weight:500;border-radius:6px;cursor:pointer;border:none;background:none;color:var(--text2);font-family:inherit;transition:all .15s;white-space:nowrap}
+.tab.on{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+/* Chips */
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.chip{padding:5px 12px;border-radius:20px;border:1px solid var(--border2);background:var(--surface);color:var(--text2);font-size:13px;cursor:pointer;font-family:inherit;white-space:nowrap;transition:all .15s}
+.chip.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+/* Toast */
+#toast{position:fixed;bottom:calc(78px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%) translateY(16px);background:var(--accent);color:var(--bg);padding:10px 18px;border-radius:20px;font-size:14px;font-weight:500;z-index:999;opacity:0;transition:all .25s;pointer-events:none;white-space:nowrap;max-width:90vw}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+/* Empty */
+.empty{text-align:center;padding:48px 20px;color:var(--text3)}
+.empty-ic{font-size:44px;margin-bottom:10px}
+/* Progress */
+.pbar{background:var(--surface3);border-radius:20px;height:5px;overflow:hidden;margin-top:5px}
+.pbar-f{height:100%;border-radius:20px;background:var(--accent)}
+/* Mark */
+mark{background:var(--amber-bg);color:var(--amber);border-radius:3px;padding:0 2px}
+/* Loading overlay */
+#loading{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:600;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#fff}
+#loading.on{display:flex}
+.spinner{width:36px;height:36px;border:3px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* Banner */
+.banner{border-radius:var(--r-sm);padding:13px 14px;margin-bottom:14px;border:1px solid transparent}
+.banner-amber{background:var(--amber-bg);border-color:var(--amber-bd);color:var(--amber)}
+.banner-green{background:var(--green-bg);border-color:var(--green-bd);color:var(--green)}
+/* Hisse bar */
+.hisse-row{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.hisse-name{font-size:13px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hisse-m2{font-size:12px;color:var(--green);font-weight:500;white-space:nowrap}
+.hisse-pct{font-size:11px;color:var(--text3);white-space:nowrap;min-width:42px;text-align:right}
+</style>
+</head>
+<body>
+<div id="app">
+
+<div id="topbar">
+  <div style="flex:1">
+    <div id="topbar-title">Taşınmaz</div>
+  </div>
+  <button class="btn btn-sm" onclick="openImport()">
+    <svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+    Yükle
+  </button>
+</div>
+
+<div id="content">
+  <!-- HOME -->
+  <div id="sec-home" class="sec on">
+    <div id="home-banner" class="banner banner-amber" style="display:none">
+      <b>Veri yüklenmedi</b><br><small>Sağ üstteki Yükle butonundan CSV ekleyin</small>
+    </div>
+    <div id="home-stats" class="sgrid"></div>
+    <div class="sec-hdr"><h2>Son Kayıtlar</h2><span id="home-count" class="bdg bdg-b"></span></div>
+    <div id="home-list"></div>
+  </div>
+
+  <!-- ADA/PARSEL -->
+  <div id="sec-ada" class="sec">
+    <div class="sbar">
+      <svg class="sbar-ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input type="search" id="ada-search" placeholder="Ada, parsel veya mahalle ara…" oninput="filterAda()" autocomplete="off" autocorrect="off">
+    </div>
+    <div class="chips" id="ada-chips"></div>
+    <div id="ada-list"></div>
+  </div>
+
+  <!-- MALİK -->
+  <div id="sec-malik" class="sec">
+    <div class="sbar">
+      <svg class="sbar-ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input type="search" id="malik-search" placeholder="Malik adı veya TC ara…" oninput="filterMalik()" autocomplete="off" autocorrect="off">
+    </div>
+    <div id="malik-list"></div>
+  </div>
+
+  <!-- ANALİZ -->
+  <div id="sec-analiz" class="sec">
+    <div class="tabs">
+      <button class="tab on" onclick="switchAnaliz('genel',this)">Genel</button>
+      <button class="tab" onclick="switchAnaliz('ada',this)">Ada/Parsel</button>
+      <button class="tab" onclick="switchAnaliz('malik',this)">Malik</button>
+    </div>
+    <div id="an-genel"></div>
+    <div id="an-ada" style="display:none"></div>
+    <div id="an-malik" style="display:none"></div>
+  </div>
+
+  <!-- RAPOR -->
+  <div id="sec-rapor" class="sec">
+    <div class="sec-hdr"><h2>Raporlar</h2></div>
+    <div id="rapor-content"></div>
+  </div>
+</div>
+
+<nav id="navbar">
+  <button class="nb on" onclick="showSec('home',this)">
+    <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>
+    Anasayfa
+  </button>
+  <button class="nb" onclick="showSec('ada',this)">
+    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    Ada/Parsel
+  </button>
+  <button class="nb" onclick="showSec('malik',this)">
+    <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+    Malikler
+  </button>
+  <button class="nb" onclick="showSec('analiz',this)">
+    <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+    Analiz
+  </button>
+  <button class="nb" onclick="showSec('rapor',this)">
+    <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+    Rapor
+  </button>
+</nav>
+</div>
+
+<!-- Import Modal -->
+<div id="imp-bg" class="modal-bg" onclick="if(event.target===this)closeImport()">
+<div class="modal">
+  <div class="modal-hdr"><h3>CSV Veri Yükle</h3><button class="modal-close" onclick="closeImport()">✕</button></div>
+  <div id="drop-zone" onclick="document.getElementById('fin').click()"
+       ondragover="event.preventDefault();this.classList.add('drag')"
+       ondragleave="this.classList.remove('drag')"
+       ondrop="handleDrop(event)">
+    <div style="font-size:34px;margin-bottom:8px">📄</div>
+    <p style="font-size:15px;color:var(--text2)">CSV dosyasını sürükle veya tıkla</p>
+    <small style="font-size:12px;color:var(--text3)">Desteklenen format: il;ilce;mahalle;ada;parsel;malik;kimlikNo;babaAdi;pay;payda;alan;tapuTarihi;telefon1…6</small>
+  </div>
+  <input type="file" id="fin" accept=".csv" onchange="loadCSV(event)" style="display:none">
+  <label style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text2);cursor:pointer;margin-bottom:14px">
+    <input type="checkbox" id="append-mode" style="width:16px;height:16px"> Mevcut veriye ekle (üzerine yazma)
+  </label>
+  <div id="imp-preview" style="display:none">
+    <div id="imp-msg" style="font-size:14px;margin-bottom:10px"></div>
+    <div id="imp-warn" style="display:none" class="banner banner-amber" style="margin-bottom:10px"></div>
+    <div class="tbl-w" id="imp-tbl"></div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="confirmImport()">✓ Yükle ve Kaydet</button>
+  </div>
+  <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">
+    <button class="btn btn-sm" onclick="loadSample()">📊 Örnek Veri</button>
+    <button class="btn btn-sm" onclick="deduplicateDB()" style="margin-left:6px;color:var(--blue)">🔍 Mükerrer Temizle</button>
+    <button class="btn btn-sm" onclick="clearAll()" style="margin-left:6px;color:var(--red)">🗑 Tüm Veriyi Sil</button>
+  </div>
+</div>
+</div>
+
+<!-- Confirm Modal -->
+<div id="confirm-modal" class="modal-bg" onclick="if(event.target===this)this.classList.remove('on')">
+<div class="modal" style="max-height:auto;padding:24px 20px">
+  <div style="font-size:17px;font-weight:600;margin-bottom:8px" id="confirm-title"></div>
+  <div style="font-size:14px;color:var(--text2);margin-bottom:24px;line-height:1.5" id="confirm-msg"></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <button id="confirm-no" class="btn" style="justify-content:center">Vazgeç</button>
+    <button id="confirm-yes" class="btn btn-primary" style="justify-content:center">Evet, Devam Et</button>
+  </div>
+</div>
+</div>
+
+<!-- Detail Modal -->
+<div id="modal-bg" class="modal-bg" onclick="if(event.target===this)closeModal()">
+<div class="modal" id="modal">
+  <div class="modal-hdr"><h3 id="modal-title"></h3><button class="modal-close" onclick="closeModal()">✕</button></div>
+  <div id="modal-body"></div>
+</div>
+</div>
+
+<!-- Loading -->
+<div id="loading"><div class="spinner"></div><div id="loading-msg" style="font-size:14px;opacity:.8">Yükleniyor…</div></div>
+
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script>
+// ═══════════════════════════════════════════════════
+// INDEXEDDB
+// ═══════════════════════════════════════════════════
+let idb = null;
+const DB_NAME = 'TasinmazDB', DB_VER = 2, STORE = 'kayitlar';
+
+function openIDB(){
+  return new Promise((res,rej)=>{
+    const req = indexedDB.open(DB_NAME, DB_VER);
+    req.onupgradeneeded = e=>{
+      const db = e.target.result;
+      if(!db.objectStoreNames.contains(STORE)){
+        const st = db.createObjectStore(STORE, {keyPath:'_id', autoIncrement:true});
+        st.createIndex('ada','ada',{unique:false});
+        st.createIndex('parsel','parsel',{unique:false});
+        st.createIndex('kimlikNo','kimlikNo',{unique:false});
+        st.createIndex('malik','malik',{unique:false});
+      }
+    };
+    req.onsuccess = e=>{ idb=e.target.result; res(idb); };
+    req.onerror = ()=>rej(req.error);
+  });
+}
+
+function idbClear(){
+  return new Promise((res,rej)=>{
+    const tx = idb.transaction(STORE,'readwrite');
+    tx.objectStore(STORE).clear().onsuccess = ()=>res();
+    tx.onerror = ()=>rej();
+  });
+}
+
+function idbAddAll(rows){
+  return new Promise((res,rej)=>{
+    const tx = idb.transaction(STORE,'readwrite');
+    const st = tx.objectStore(STORE);
+    rows.forEach(r=>st.add(r));
+    tx.oncomplete = ()=>res();
+    tx.onerror = ()=>rej(tx.error);
+  });
+}
+
+function idbGetAll(){
+  return new Promise((res,rej)=>{
+    const req = idb.transaction(STORE,'readonly').objectStore(STORE).getAll();
+    req.onsuccess = ()=>res(req.result);
+    req.onerror = ()=>rej(req.error);
+  });
+}
+
+function idbCount(){
+  return new Promise((res,rej)=>{
+    const req = idb.transaction(STORE,'readonly').objectStore(STORE).count();
+    req.onsuccess = ()=>res(req.result);
+    req.onerror = ()=>rej();
+  });
+}
+
+// ═══════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════
+let DB = [];           // In-memory cache
+let pendingData = [];
+let currentSection = 'home';
+let adaFilterIl = '';
+let activeCharts = {};
+
+// ═══════════════════════════════════════════════════
+// VERİ TEMİZLEME
+// ═══════════════════════════════════════════════════
+function cleanPhone(val){
+  if(!val) return '';
+  let s = String(val).trim();
+  // Remove .0 suffix from floats
+  s = s.replace(/\.0+$/, '');
+  // Remove non-digits
+  const digits = s.replace(/\D/g,'');
+  // Must be 10-11 digits starting with 05 or 5
+  if(digits.length === 11 && digits.startsWith('0')) return digits.slice(1);
+  if(digits.length === 10 && digits.startsWith('5')) return digits;
+  return ''; // Invalid
+}
+
+function cleanPhones(row){
+  const cols = ['telefon1','telefon2','telefon3','telefon4','telefon5','telefon6'];
+  const phones = [];
+  cols.forEach(c=>{
+    const p = cleanPhone(row[c]);
+    if(p && !phones.includes(p)) phones.push(p);
+  });
+  return phones;
+}
+
+function parseHisse(pay, payda){
+  const p = parseFloat(String(pay).replace(',','.')) || 0;
+  const d = parseFloat(String(payda).replace(',','.')) || 1;
+  return d > 0 ? p/d : 0;
+}
+
+function parseAlan(s){
+  return parseFloat(String(s||0).replace(',','.')) || 0;
+}
+
+function normalizeName(s){
+  return String(s||'').trim().toUpperCase().replace(/\s+/g,' ');
+}
+
+function malikKey(r){
+  // Primary key: kimlikNo; fallback: name+babaAdi
+  const tc = String(r.kimlikNo||'').trim().replace(/\.0+$/,'');
+  if(tc && tc.length >= 10) return 'TC:'+tc;
+  return 'NAME:'+normalizeName(r.malik)+'|'+normalizeName(r.babaAdi);
+}
+
+function adaParselKey(r){ return String(r.ada||'').trim()+'_'+String(r.parsel||'').trim(); }
+
+function processRow(raw){
+  const phones = cleanPhones(raw);
+  const pay = parseFloat(String(raw.pay||0).replace(',','.')) || 0;
+  const payda = parseFloat(String(raw.payda||1).replace(',','.')) || 1;
+  const hisse = payda > 0 ? pay/payda : 0;
+  const alan = parseAlan(raw.alan);
+  const m2 = hisse * alan;
+  return {
+    il: normalizeName(raw.il||''),
+    ilce: normalizeName(raw.ilce||''),
+    mahalle: normalizeName(raw.mahalle||''),
+    ada: String(raw.ada||'').trim(),
+    parsel: String(raw.parsel||'').trim(),
+    malik: normalizeName(raw.malik||''),
+    kimlikNo: String(raw.kimlikNo||'').trim().replace(/\.0+$/,''),
+    babaAdi: normalizeName(raw.babaAdi||''),
+    pay: pay,
+    payda: payda,
+    hisse_str: payda > 0 ? `${pay}/${payda}` : `${pay}`,
+    alan: alan,
+    m2: m2,
+    tapuTarihi: String(raw.tapuTarihi||'').replace(/\//g,'.'),
+    telefonlar: phones,
+    _mkey: '' // filled below
+  };
+}
+
+
+// ═══════════════════════════════════════════════════
+// MÜKERRER TEMİZLEME
+// ═══════════════════════════════════════════════════
+function dedupKey(r){
+  // Sayısal alanları normalize et — float precision farkları eşitlensin
+  const normNum = v => Math.round(parseFloat(String(v||0).replace(',','.')) * 10000);
+  return [
+    String(r.ada).trim(),
+    String(r.parsel).trim(),
+    normalizeName(r.malik),
+    String(r.kimlikNo||'').trim().replace(/\.0+$/,''),
+    normalizeName(r.babaAdi),
+    normNum(r.pay),
+    normNum(r.payda),
+    normNum(r.alan)
+  ].join('|');
+}
+
+function dedupRows(rows){
+  const seen = new Set();
+  const unique = [];
+  const dupes = [];
+  rows.forEach(r=>{
+    const k = dedupKey(r);
+    if(seen.has(k)){ dupes.push(r); }
+    else { seen.add(k); unique.push(r); }
+  });
+  return {unique, dupes};
+}
+
+async function deduplicateDB(){
+  if(!DB.length){ toast('Veri yok'); return; }
+  const {unique, dupes} = dedupRows(DB);
+  if(!dupes.length){ toast('✓ Mükerrer kayıt bulunamadı'); return; }
+  // iOS/Edge'de confirm() çalışmayabileceği için custom onay modal
+  showConfirm(
+    `${dupes.length} mükerrer kayıt bulundu`,
+    `${unique.length} benzersiz kayıt kalacak, ${dupes.length} kopya silinecek. Devam edilsin mi?`,
+    async ()=>{
+      showLoading(`${dupes.length} mükerrer siliniyor…`);
+      try{
+        await idbClear();
+        await idbAddAll(unique);
+        DB = await idbGetAll();
+        toast(`✓ ${dupes.length} mükerrer silindi, ${unique.length} kayıt kaldı`);
+        renderCurrent();
+      }catch(e){ toast('⚠ Hata: '+e.message); }
+      finally{ hideLoading(); }
+    }
+  );
+}
+
+function showConfirm(title, msg, onYes){
+  const el = document.getElementById('confirm-modal');
+  document.getElementById('confirm-title').textContent = title;
+  document.getElementById('confirm-msg').textContent = msg;
+  document.getElementById('confirm-yes').onclick = ()=>{ el.classList.remove('on'); onYes(); };
+  document.getElementById('confirm-no').onclick = ()=>{ el.classList.remove('on'); };
+  el.classList.add('on');
+}
+
+// ═══════════════════════════════════════════════════
+// CSV PARSE
+// ═══════════════════════════════════════════════════
+function parseCSV(text, fname){
+  const lines = text.replace(/\r\n/g,'\n').replace(/\r/g,'\n').split('\n');
+  const nonEmpty = lines.filter(l=>l.trim());
+  if(nonEmpty.length < 2){ toast('⚠ Dosya boş'); return null; }
+
+  const hdr = nonEmpty[0];
+  const sep = hdr.includes(';') ? ';' : hdr.includes('\t') ? '\t' : ',';
+  const cols = hdr.split(sep).map(c=>c.trim().replace(/^\uFEFF/,'').toLowerCase());
+
+  // Flexible column mapping
+  const map = {};
+  const aliases = {
+    il:['il','şehir','sehir'],
+    ilce:['ilce','ilçe','district'],
+    mahalle:['mahalle','mah'],
+    ada:['ada','block'],
+    parsel:['parsel','parcel'],
+    malik:['malik','owner','adsoyad','ad soyad'],
+    kimlikNo:['kimlikno','kimlik_no','tc','tcno','tc_no','kimlik'],
+    babaAdi:['babaadi','baba_adi','baba','babaadı'],
+    pay:['pay','pay1','hisse_pay','hissepay'],
+    payda:['payda','pay2','hisse_payda'],
+    hisse_orani:['hisse_orani','hisse','hisseorani','oran'],
+    alan:['alan','m2','metrekare','area','yuzolcumu'],
+    tapuTarihi:['taputarihi','tapu_tarihi','tarih','taputabletime'],
+    telefon1:['telefon1','tel1','telefon','tel','phone'],
+    telefon2:['telefon2','tel2'],
+    telefon3:['telefon3','tel3'],
+    telefon4:['telefon4','tel4'],
+    telefon5:['telefon5','tel5'],
+    telefon6:['telefon6','tel6'],
+  };
+  cols.forEach((c,i)=>{
+    const cl = c.replace(/[\s_]/g,'');
+    for(const [key,alts] of Object.entries(aliases)){
+      if(!map[key] && alts.some(a=>a.replace(/[\s_]/g,'')==cl)) map[key]=i;
+    }
+  });
+
+  let skipped = 0;
+  const parsed = [];
+  for(let i=1;i<nonEmpty.length;i++){
+    const parts = nonEmpty[i].split(sep);
+    if(parts.length < 4){ skipped++; continue; }
+    const raw = {};
+    for(const [key,idx] of Object.entries(map)) raw[key] = parts[idx]||'';
+
+    // Legacy single hisse_orani format
+    if(!raw.pay && raw.hisse_orani){
+      const s = String(raw.hisse_orani).trim();
+      if(s.includes('/')){
+        const [a,b]=s.split('/');
+        raw.pay=a; raw.payda=b;
+      } else {
+        raw.pay=s; raw.payda='1';
+      }
+    }
+
+    const row = processRow(raw);
+    row._mkey = malikKey(row);
+    parsed.push(row);
+  }
+
+  return {rows:parsed, skipped, fname, total:nonEmpty.length-1};
+}
+
+// ═══════════════════════════════════════════════════
+// IMPORT UI
+// ═══════════════════════════════════════════════════
+function openImport(){ document.getElementById('imp-bg').classList.add('on'); document.getElementById('imp-preview').style.display='none'; }
+function closeImport(){ document.getElementById('imp-bg').classList.remove('on'); pendingData=[]; }
+
+function handleDrop(e){
+  e.preventDefault(); e.currentTarget.classList.remove('drag');
+  const f=e.dataTransfer.files[0]; if(f) readFile(f);
+}
+function loadCSV(e){ const f=e.target.files[0]; if(f) readFile(f); e.target.value=''; }
+
+function readFile(file){
+  const reader = new FileReader();
+  reader.onload = e=>{
+    const result = parseCSV(e.target.result, file.name);
+    if(!result) return;
+    showPreview(result);
+  };
+  // Try UTF-8 first
+  reader.readAsText(file, 'UTF-8');
+}
+
+function showPreview(result){
+  pendingData = result.rows;
+  const noPhone = result.rows.filter(r=>r.telefonlar.length===0).length;
+  const noTC = result.rows.filter(r=>!r.kimlikNo || r.kimlikNo.length<10).length;
+
+  document.getElementById('imp-msg').innerHTML =
+    `<span style="color:var(--green)">✓</span> <b>${result.rows.length}</b> kayıt okundu — <span style="color:var(--text2)">${result.fname}</span>`
+    +(result.skipped ? ` <span style="color:var(--amber)">(${result.skipped} satır atlandı)</span>` : '');
+
+  // Mükerrer tespiti
+  const {unique: uniqRows, dupes: dupRows} = dedupRows(result.rows);
+  pendingData = uniqRows; // Otomatik temizlenmiş veri yüklenecek
+
+  const warn = document.getElementById('imp-warn');
+  const warns = [];
+  if(dupRows.length > 0) warns.push(`<b>${dupRows.length} mükerrer kayıt</b> tespit edildi ve otomatik çıkarıldı → ${uniqRows.length} benzersiz kayıt yüklenecek`);
+  if(noTC > 0) warns.push(`${noTC} kayıtta TC Kimlik eksik → malik adı+baba adı ile gruplandırılacak`);
+  if(noPhone > 0) warns.push(`${noPhone} kayıtta geçerli telefon yok`);
+  if(warns.length){
+    warn.style.display='block';
+    warn.innerHTML = warns.map(w=>`• ${w}`).join('<br>');
+  } else { warn.style.display='none'; }
+
+  const sample = result.rows.slice(0,5);
+  document.getElementById('imp-tbl').innerHTML = `<table>
+    <thead><tr><th>Malik</th><th>Ada/Parsel</th><th>Pay/Payda</th><th>Alan m²</th><th>Kişi m²</th><th>Tel</th></tr></thead>
+    <tbody>${sample.map(r=>`<tr>
+      <td><b>${r.malik||'—'}</b><br><span style="font-size:11px;color:var(--text3)">${r.kimlikNo||'TC Yok'}</span></td>
+      <td>${r.ada}/${r.parsel}</td>
+      <td>${r.hisse_str}</td>
+      <td>${fmtN(r.alan,2)}</td>
+      <td style="color:var(--green);font-weight:500">${fmtN(r.m2,2)}</td>
+      <td style="font-size:12px">${r.telefonlar[0]||'—'}</td>
+    </tr>`).join('')}</tbody></table>`;
+
+  document.getElementById('imp-preview').style.display='block';
+}
+
+async function confirmImport(){
+  showLoading(`${pendingData.length} kayıt kaydediliyor…`);
+  try{
+    const append = document.getElementById('append-mode').checked;
+    if(!append) await idbClear();
+    await idbAddAll(pendingData);
+    DB = await idbGetAll();
+    toast(`✓ ${pendingData.length} kayıt yüklendi`);
+    pendingData=[];
+    closeImport();
+    renderCurrent();
+  }catch(e){
+    toast('⚠ Kayıt hatası: '+e.message);
+  }finally{ hideLoading(); }
+}
+
+function loadSample(){
+  const s=`il;ilce;mahalle;ada;parsel;malik;kimlikNo;babaAdi;pay;payda;alan;tapuTarihi;telefon1;telefon2;telefon3;telefon4;telefon5;telefon6
+balıkesir;karesi;paşaalanı;13196;2;EMİNE ASLAN;27316259038;HASAN;13498;85771;857,71;15/12/2021;5389730155;;;;;
+balıkesir;karesi;paşaalanı;13196;2;SELMAN TÜKENMEZ;16780611640;SELİM;17504;85771;857,71;20/04/2022;5415769667;5315536057;;;;
+balıkesir;karesi;paşaalanı;13196;2;SELMAN TÜKENMEZ;16780611640;SELİM;8942;85771;857,71;15/11/2021;5415769667;5315536057;;;;
+balıkesir;karesi;paşaalanı;13196;2;HANİFE KARAOĞLAN;34267030050;HAYRETTİN;18583;8577100;857,71;11/05/2021;Yok Arsa;;;;;
+balıkesir;karesi;paşaalanı;13196;2;SAKİNE BOZDEMİR;25477320314;HABİL;426360;8577100;857,71;11/05/2021;5315536297;;;;;
+balıkesir;karesi;paşaalanı;13196;2;NAZMİYE EFE;;KADİR;3671;85771;857,71;11/05/2021;Yok Arsa;;;;;
+balıkesir;karesi;paşaalanı;13196;2;ETEM ELMAS;25708312682;HÜSREF;55750;8577100;857,71;11/05/2021;5052979860;5437146030;;;;
+balıkesir;karesi;bağlar;15200;1;MUSTAFA DEMİR;23456789012;ALİ;3;8;2400,50;05/07/2019;5323456789;;;;;
+balıkesir;karesi;bağlar;15200;1;EMİNE ASLAN;27316259038;HASAN;1;8;2400,50;05/07/2019;5389730155;;;;;
+balıkesir;altıeylül;yıldırım;8050;5;KEMAL KAYA;34567890123;ÖMER;5000;100000;3500,00;20/08/2018;5334567890;;;;;
+balıkesir;altıeylül;yıldırım;8050;5;HÜLYA ŞAHİN;45678901234;MURAT;25000;100000;3500,00;20/08/2018;5345678901;;;;;`;
+  const r=parseCSV(s,'ornek-veri.csv'); if(r) showPreview(r);
+}
+
+async function clearAll(){
+  showConfirm('Tüm veriler silinecek', 'Bu işlem geri alınamaz. Emin misiniz?', async ()=>{
+    await idbClear(); DB=[]; toast('🗑 Veriler silindi'); closeImport(); renderCurrent();
+  });
+}
+
+// ═══════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════
+function fmtN(n, d=2){ return isFinite(n)?n.toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d}):'0'; }
+function fmtM2(n){ return fmtN(n,2)+' m²'; }
+function fmtPct(n){ return fmtN(n*100,4)+'%'; }
+function hl(txt,q){ if(!q) return String(txt); return String(txt).replace(new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'),'<mark>$1</mark>'); }
+function parseDate(s){ if(!s) return 0; const p=String(s).split('.'); return p.length===3?new Date(+p[2],+p[1]-1,+p[0]).getTime():0; }
+function showLoading(msg){ document.getElementById('loading').classList.add('on'); document.getElementById('loading-msg').textContent=msg||'Yükleniyor…'; }
+function hideLoading(){ document.getElementById('loading').classList.remove('on'); }
+function toast(msg,dur=2800){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),dur); }
+function destroyChart(id){ if(activeCharts[id]){ activeCharts[id].destroy(); delete activeCharts[id]; } }
+
+// ═══════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════
+function showSec(name, btn){
+  document.querySelectorAll('.sec').forEach(s=>s.classList.remove('on'));
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('on'));
+  document.getElementById('sec-'+name).classList.add('on');
+  if(btn) btn.classList.add('on');
+  currentSection=name;
+  if(name==='home') renderHome();
+  else if(name==='ada') renderAda();
+  else if(name==='malik') renderMalik();
+  else if(name==='analiz') renderAnaliz();
+  else if(name==='rapor') renderRapor();
+}
+function renderCurrent(){ showSec(currentSection, document.querySelector('.nb.on')); }
+
+function switchAnaliz(tab, btn){
+  ['genel','ada','malik'].forEach(t=>{ document.getElementById('an-'+t).style.display=t===tab?'block':'none'; });
+  btn.closest('.tabs').querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  if(tab==='genel') renderAnGenel();
+  else if(tab==='ada') renderAnAda();
+  else if(tab==='malik') renderAnMalik();
+}
+
+// ═══════════════════════════════════════════════════
+// HOME
+// ═══════════════════════════════════════════════════
+function renderHome(){
+  const banner = document.getElementById('home-banner');
+  const statsEl = document.getElementById('home-stats');
+  const listEl = document.getElementById('home-list');
+  const countEl = document.getElementById('home-count');
+  document.getElementById('topbar-title').textContent = DB.length ? `Taşınmaz — ${DB.length.toLocaleString('tr-TR')} kayıt` : 'Taşınmaz';
+
+  if(!DB.length){ banner.style.display='block'; statsEl.innerHTML=''; listEl.innerHTML=''; countEl.textContent=''; return; }
+  banner.style.display='none';
+
+  const adaSet = new Set(DB.map(adaParselKey));
+  const malikSet = new Set(DB.map(r=>r._mkey));
+  const apAlan = {}; DB.forEach(r=>{ apAlan[adaParselKey(r)]=r.alan; });
+  const totalAlan = Object.values(apAlan).reduce((a,b)=>a+b,0);
+
+  statsEl.innerHTML = `
+    <div class="scard"><div class="sc-l">Toplam Kayıt</div><div class="sc-v">${DB.length.toLocaleString('tr-TR')}</div></div>
+    <div class="scard"><div class="sc-l">Ada/Parsel</div><div class="sc-v">${adaSet.size.toLocaleString('tr-TR')}</div></div>
+    <div class="scard"><div class="sc-l">Malik</div><div class="sc-v">${malikSet.size.toLocaleString('tr-TR')}</div></div>
+    <div class="scard"><div class="sc-l">Toplam Alan</div><div class="sc-v">${fmtN(totalAlan,0)}</div><div class="sc-u">m²</div></div>`;
+
+  const recent = [...DB].sort((a,b)=>parseDate(b.tapuTarihi)-parseDate(a.tapuTarihi)).slice(0,30);
+  countEl.textContent = DB.length.toLocaleString('tr-TR')+' kayıt';
+  listEl.innerHTML = recent.map(r=>cardRecord(r)).join('');
+}
+
+function cardRecord(r){
+  const pct = parseHisse(r.pay,r.payda)*100;
+  return `<div class="card" onclick="showRecordDetail(${r._id})">
+    <div class="card-head">
+      <div>
+        <div class="card-title">${r.malik||'—'}</div>
+        <div class="card-sub">${r.ilce||''} ${r.mahalle||''} · ${r.tapuTarihi||''}</div>
+      </div>
+      <span class="bdg bdg-b">${r.ada}/${r.parsel}</span>
+    </div>
+    <div class="card-body">
+      <div class="cstat"><div class="cstat-l">Pay / Payda</div><div class="cstat-v">${r.hisse_str}</div></div>
+      <div class="cstat"><div class="cstat-l">Parsel Alanı</div><div class="cstat-v">${fmtN(r.alan,2)} m²</div></div>
+      <div class="cstat" style="background:var(--green-bg);border:1px solid var(--green-bd)">
+        <div class="cstat-l" style="color:var(--green)">Kişi m²</div>
+        <div class="cstat-v" style="color:var(--green);font-size:15px">${fmtN(r.m2,2)}</div>
+        <div style="font-size:10px;color:var(--green);opacity:.7;margin-top:1px">${r.hisse_str} × ${fmtN(r.alan,2)}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════
+// ADA / PARSEL
+// ═══════════════════════════════════════════════════
+function renderAda(){
+  const iller = [...new Set(DB.map(r=>r.il).filter(Boolean))].sort();
+  document.getElementById('ada-chips').innerHTML =
+    `<button class="chip ${!adaFilterIl?'on':''}" onclick="setAdaIl('',this)">Tümü</button>`
+    + iller.map(il=>`<button class="chip ${adaFilterIl===il?'on':''}" onclick="setAdaIl('${il}',this)">${il}</button>`).join('');
+  filterAda();
+}
+
+function setAdaIl(il, btn){
+  adaFilterIl=il;
+  btn.closest('.chips').querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));
+  btn.classList.add('on');
+  filterAda();
+}
+
+function filterAda(){
+  const q=(document.getElementById('ada-search').value||'').toLowerCase().trim();
+  let rows=DB;
+  if(adaFilterIl) rows=rows.filter(r=>r.il===adaFilterIl);
+
+  const groups={};
+  rows.forEach(r=>{
+    const k=adaParselKey(r);
+    if(!groups[k]) groups[k]={ada:r.ada,parsel:r.parsel,il:r.il,ilce:r.ilce,mahalle:r.mahalle,alan:r.alan,rows:[]};
+    groups[k].rows.push(r);
+  });
+
+  let entries=Object.entries(groups);
+  if(q) entries=entries.filter(([,g])=>
+    g.ada.includes(q)||g.parsel.includes(q)||
+    (g.mahalle||'').toLowerCase().includes(q)||
+    (g.ilce||'').toLowerCase().includes(q)||
+    g.rows.some(r=>(r.malik||'').toLowerCase().includes(q))
+  );
+  entries.sort(([,a],[,b])=>Number(a.ada)-Number(b.ada)||Number(a.parsel)-Number(b.parsel));
+
+  const el=document.getElementById('ada-list');
+  if(!DB.length){ el.innerHTML='<div class="empty"><div class="empty-ic">🗺</div><p>Veri yüklenmedi</p></div>'; return; }
+  if(!entries.length){ el.innerHTML='<div class="empty"><div class="empty-ic">🔍</div><p>Bulunamadı</p></div>'; return; }
+
+  el.innerHTML=entries.map(([k,g])=>{
+    const malikSet=new Set(g.rows.map(r=>r._mkey));
+    const totalH=g.rows.reduce((s,r)=>s+parseHisse(r.pay,r.payda),0);
+    return `<div class="card" data-apkey="${encodeURIComponent(k)}" onclick="showAdaDetail(decodeURIComponent(this.dataset.apkey))">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Ada <b>${hl(g.ada,q)}</b> / Parsel <b>${hl(g.parsel,q)}</b></div>
+          <div class="card-sub">${g.ilce||''} — ${hl(g.mahalle||'',q)}</div>
+        </div>
+        <span class="bdg bdg-p">${malikSet.size} malik</span>
+      </div>
+      <div class="card-body">
+        <div class="cstat"><div class="cstat-l">Alan</div><div class="cstat-v">${fmtN(g.alan,0)} m²</div></div>
+        <div class="cstat"><div class="cstat-l">Kayıt</div><div class="cstat-v">${g.rows.length}</div></div>
+        <div class="cstat"><div class="cstat-l">Hisse %</div><div class="cstat-v">${fmtN(totalH*100,2)}</div></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function showAdaDetail(apKey){
+  const [ada,parsel]=apKey.split('_');
+  const rows=DB.filter(r=>r.ada===ada&&r.parsel===parsel);
+  if(!rows.length) return;
+  const alan=rows[0].alan;
+  const r0=rows[0];
+
+  // Group by malik key (merge multiple hisse of same person)
+  const mGroups={};
+  rows.forEach(r=>{
+    const k=r._mkey;
+    if(!mGroups[k]) mGroups[k]={name:r.malik,tc:r.kimlikNo,baba:r.babaAdi,rows:[]};
+    mGroups[k].rows.push(r);
+  });
+
+  let html=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px">
+    <div class="cstat" style="background:var(--surface2);border-radius:6px;padding:10px"><div class="cstat-l">İl/İlçe</div><div class="cstat-v">${r0.il} / ${r0.ilce}</div></div>
+    <div class="cstat" style="background:var(--surface2);border-radius:6px;padding:10px"><div class="cstat-l">Mahalle</div><div class="cstat-v">${r0.mahalle||'—'}</div></div>
+    <div class="cstat" style="background:var(--surface2);border-radius:6px;padding:10px"><div class="cstat-l">Toplam Alan</div><div class="cstat-v">${fmtM2(alan)}</div></div>
+    <div class="cstat" style="background:var(--surface2);border-radius:6px;padding:10px"><div class="cstat-l">Hissedar</div><div class="cstat-v">${Object.keys(mGroups).length}</div></div>
+  </div>
+  <h4 style="font-size:13px;font-weight:600;color:var(--text2);margin-bottom:10px;text-transform:uppercase;letter-spacing:.4px">Hissedarlar</h4>`;
+
+  Object.entries(mGroups).forEach(([mk,mg])=>{
+    const totalH=mg.rows.reduce((s,r)=>s+parseHisse(r.pay,r.payda),0);
+    const totalM2=totalH*alan;
+    const pct=totalH*100;
+    const hisseLines=mg.rows.map(r=>{
+      const rm2=parseHisse(r.pay,r.payda)*alan;
+      return `<div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;padding:5px 0;border-bottom:1px solid var(--border)">
+        <span style="color:var(--text2);font-weight:500">${r.hisse_str}</span>
+        <span style="color:var(--text3);margin:0 6px">× ${fmtN(alan,2)} m²</span>
+        <span style="color:var(--green);font-weight:600">${fmtN(rm2,2)} m²</span>
+      </div>`;
+    }).join('');
+    const toplamSatir=mg.rows.length>1
+      ? `<div style="display:flex;justify-content:space-between;font-size:13px;padding:6px 0 0">
+          <span style="color:var(--text2);font-weight:500">Toplam (${mg.rows.length} hisse)</span>
+          <span style="color:var(--green);font-weight:700">${fmtN(totalM2,2)} m²</span>
+        </div>` : '';
+    html+=`<div style="background:var(--surface2);border-radius:var(--r-sm);padding:12px;margin-bottom:8px;cursor:pointer" data-mkey="${encodeURIComponent(mk)}" onclick="closeModal();setTimeout(()=>showMalikDetail(decodeURIComponent(this.dataset.mkey)),50)">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
+        <div style="min-width:0;flex:1">
+          <div style="font-size:14px;font-weight:600">${mg.name||'—'}</div>
+          <div style="font-size:12px;color:var(--text3)">Baba: ${mg.baba||'—'} · TC: ${mg.tc||'Yok'}</div>
+        </div>
+        <span class="bdg bdg-g" style="margin-left:8px">${fmtN(totalM2,2)} m²</span>
+      </div>
+      ${hisseLines}
+      ${toplamSatir}
+      <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+        <span class="bdg bdg-a">${fmtN(pct,4)}%</span>
+        <div class="pbar" style="flex:1"><div class="pbar-f" style="width:${Math.min(pct,100)}%"></div></div>
+      </div>
+    </div>`;
+  });
+
+  html+=`<canvas id="ada-pie" height="220" style="margin-top:14px"></canvas>`;
+  openModal(`Ada ${ada} / Parsel ${parsel}`, html);
+
+  setTimeout(()=>{
+    destroyChart('ada-pie');
+    const ctx=document.getElementById('ada-pie');
+    if(!ctx) return;
+    const mEntries=Object.values(mGroups);
+    const COLORS=['#111827','#374151','#4b5563','#6b7280','#9ca3af','#d1d5db','#1e40af','#065f46','#92400e','#5b21b6'];
+    activeCharts['ada-pie']=new Chart(ctx,{
+      type:'doughnut',
+      data:{
+        labels:mEntries.map(g=>g.name||'?'),
+        datasets:[{data:mEntries.map(g=>{ const h=g.rows.reduce((s,r)=>s+parseHisse(r.pay,r.payda),0); return +(h*100).toFixed(4); }),backgroundColor:mEntries.map((_,i)=>COLORS[i%COLORS.length]),borderWidth:2,borderColor:'var(--surface)'}]
+      },
+      options:{responsive:true,plugins:{legend:{position:'bottom',labels:{font:{size:11},boxWidth:12}}}}
+    });
+  },120);
+}
+
+// ═══════════════════════════════════════════════════
+// MALİK
+// ═══════════════════════════════════════════════════
+function renderMalik(){ filterMalik(); }
+
+function filterMalik(){
+  const q=(document.getElementById('malik-search').value||'').toLowerCase().trim();
+
+  const groups={};
+  DB.forEach(r=>{
+    const k=r._mkey;
+    if(!groups[k]) groups[k]={name:r.malik,tc:r.kimlikNo,baba:r.babaAdi,telefonlar:[],rows:[]};
+    groups[k].rows.push(r);
+    r.telefonlar.forEach(t=>{ if(!groups[k].telefonlar.includes(t)) groups[k].telefonlar.push(t); });
+  });
+
+  let entries=Object.entries(groups);
+  if(q) entries=entries.filter(([k,g])=>
+    (g.name||'').toLowerCase().includes(q)||
+    (g.tc||'').includes(q)||
+    k.toLowerCase().includes(q)
+  );
+  entries.sort(([,a],[,b])=>(a.name||'').localeCompare(b.name||'','tr'));
+
+  const el=document.getElementById('malik-list');
+  if(!DB.length){ el.innerHTML='<div class="empty"><div class="empty-ic">👥</div><p>Veri yüklenmedi</p></div>'; return; }
+  if(!entries.length){ el.innerHTML='<div class="empty"><div class="empty-ic">🔍</div><p>Bulunamadı</p></div>'; return; }
+
+  el.innerHTML=entries.map(([k,g])=>{
+    const apSet=new Set(g.rows.map(r=>adaParselKey(r)));
+    const totalM2=g.rows.reduce((s,r)=>s+r.m2,0);
+    return `<div class="card" data-mkey="${encodeURIComponent(k)}" onclick="showMalikDetail(decodeURIComponent(this.dataset.mkey))">
+      <div class="card-head">
+        <div>
+          <div class="card-title">${hl(g.name||k,q)}</div>
+          <div class="card-sub">TC: ${hl(g.tc||'—',q)} · Baba: ${g.baba||'—'}</div>
+        </div>
+        <span class="bdg bdg-a">${apSet.size} parsel</span>
+      </div>
+      <div class="card-body">
+        <div class="cstat"><div class="cstat-l">Parsel Sayısı</div><div class="cstat-v">${apSet.size}</div></div>
+        <div class="cstat"><div class="cstat-l">Hisse Sayısı</div><div class="cstat-v">${g.rows.length}</div></div>
+        <div class="cstat" style="background:var(--green-bg);border:1px solid var(--green-bd)">
+          <div class="cstat-l" style="color:var(--green)">Toplam m²</div>
+          <div class="cstat-v" style="color:var(--green);font-size:15px">${fmtN(totalM2,2)}</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function showMalikDetail(mkey){
+  const rows=DB.filter(r=>r._mkey===mkey);
+  if(!rows.length) return;
+  const r0=rows[0];
+  const telefonlar=[...new Set(rows.flatMap(r=>r.telefonlar))];
+  const totalM2=rows.reduce((s,r)=>s+r.m2,0);
+
+  // Group by ada-parsel
+  const apGroups={};
+  rows.forEach(r=>{
+    const k=adaParselKey(r);
+    if(!apGroups[k]) apGroups[k]={ada:r.ada,parsel:r.parsel,alan:r.alan,il:r.il,ilce:r.ilce,mahalle:r.mahalle,rows:[]};
+    apGroups[k].rows.push(r);
+  });
+
+  let html=`
+    <div class="dr"><span class="dr-l">Ad Soyad</span><span class="dr-v">${r0.malik||'—'}</span></div>
+    <div class="dr"><span class="dr-l">TC Kimlik</span><span class="dr-v">${r0.kimlikNo||'<span class="bdg bdg-r">Yok</span>'}</span></div>
+    <div class="dr"><span class="dr-l">Baba Adı</span><span class="dr-v">${r0.babaAdi||'—'}</span></div>
+    <div class="dr"><span class="dr-l">Telefon(lar)</span><span class="dr-v">${telefonlar.length?telefonlar.join('<br>'):'<span class="bdg bdg-r">Yok</span>'}</span></div>
+    <div class="dr"><span class="dr-l">Toplam m²</span><span class="dr-v" style="color:var(--green);font-size:16px;font-weight:700">${fmtM2(totalM2)}</span></div>
+    <h4 style="font-size:13px;font-weight:600;color:var(--text2);margin:16px 0 10px;text-transform:uppercase;letter-spacing:.4px">Taşınmazlar (${Object.keys(apGroups).length})</h4>`;
+
+  Object.entries(apGroups).forEach(([apk,ag])=>{
+    const totalH=ag.rows.reduce((s,r)=>s+parseHisse(r.pay,r.payda),0);
+    const totalM2ap=totalH*ag.alan;
+    const hisseSatirlari=ag.rows.map(r=>{
+      const rm2=parseHisse(r.pay,r.payda)*ag.alan;
+      return `<div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid var(--border)">
+        <span style="color:var(--text2)">${r.hisse_str}</span>
+        <span style="color:var(--text3)">× ${fmtN(ag.alan,2)}</span>
+        <span style="color:var(--green);font-weight:600">${fmtN(rm2,2)} m²</span>
+      </div>`;
+    }).join('');
+    const toplamAp=ag.rows.length>1
+      ? `<div style="display:flex;justify-content:space-between;font-size:13px;padding:5px 0 0;font-weight:500">
+          <span style="color:var(--text2)">Toplam</span>
+          <span style="color:var(--green);font-weight:700">${fmtN(totalM2ap,2)} m²</span>
+        </div>` : '';
+    html+=`<div style="background:var(--surface2);border-radius:var(--r-sm);padding:12px;margin-bottom:8px;cursor:pointer" data-apkey="${encodeURIComponent(apk)}" onclick="closeModal();setTimeout(()=>showAdaDetail(decodeURIComponent(this.dataset.apkey)),50)">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
+        <div>
+          <div style="font-size:14px;font-weight:600">Ada ${ag.ada} / Parsel ${ag.parsel}</div>
+          <div style="font-size:12px;color:var(--text3)">${ag.il||''} ${ag.ilce||''} — ${ag.mahalle||''}</div>
+        </div>
+        <span class="bdg bdg-g">${fmtN(totalM2ap,2)} m²</span>
+      </div>
+      <div style="font-size:11px;color:var(--text3);margin-bottom:4px">Parsel alanı: ${fmtN(ag.alan,2)} m²</div>
+      ${hisseSatirlari}
+      ${toplamAp}
+      <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
+    </div>`;
+  });
+
+  // Bar chart
+  html+=`<canvas id="malik-bar" height="${Math.min(Object.keys(apGroups).length*40+60,260)}" style="margin-top:14px"></canvas>`;
+  openModal(r0.malik||'Malik Detayı', html);
+
+  setTimeout(()=>{
+    destroyChart('malik-bar');
+    const ctx=document.getElementById('malik-bar');
+    if(!ctx) return;
+    const labels=Object.values(apGroups).map(g=>`${g.ada}/${g.parsel}`);
+    const data=Object.values(apGroups).map(g=>{ const h=g.rows.reduce((s,r)=>s+parseHisse(r.pay,r.payda),0); return +(h*g.alan).toFixed(2); });
+    activeCharts['malik-bar']=new Chart(ctx,{type:'bar',
+      data:{labels,datasets:[{label:'Kişi m²',data,backgroundColor:'rgba(17,24,39,0.72)',borderRadius:5}]},
+      options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false}},scales:{
+        x:{ticks:{color:'#9ca3af',font:{size:11}},grid:{color:'rgba(0,0,0,.05)'}},
+        y:{ticks:{color:'#6b7280',font:{size:11}}}
+      }}
+    });
+  },120);
+}
+
+// ═══════════════════════════════════════════════════
+// ANALİZ
+// ═══════════════════════════════════════════════════
+function renderAnaliz(){ renderAnGenel(); }
+
+function renderAnGenel(){
+  const el=document.getElementById('an-genel');
+  if(!DB.length){ el.innerHTML='<div class="empty"><div class="empty-ic">📊</div><p>Veri yüklenmedi</p></div>'; return; }
+
+  const adaSet=new Set(DB.map(adaParselKey));
+  const malikSet=new Set(DB.map(r=>r._mkey));
+  const apAlan={}; DB.forEach(r=>{ apAlan[adaParselKey(r)]=r.alan; });
+  const totalAlan=Object.values(apAlan).reduce((a,b)=>a+b,0);
+
+  // Top 10 malik by m2
+  const mM2={};
+  const mName={};
+  DB.forEach(r=>{ mM2[r._mkey]=(mM2[r._mkey]||0)+r.m2; mName[r._mkey]=r.malik||r._mkey; });
+  const top10=Object.entries(mM2).sort((a,b)=>b[1]-a[1]).slice(0,10);
+
+  // Ada/parsel hisse coverage
+  const apH={};
+  DB.forEach(r=>{ apH[adaParselKey(r)]=(apH[adaParselKey(r)]||0)+parseHisse(r.pay,r.payda); });
+  const apEntries=Object.entries(apH).sort((a,b)=>b[1]-a[1]).slice(0,15);
+
+  // İl distribution
+  const ilC={};
+  DB.forEach(r=>{ if(r.il) ilC[r.il]=(ilC[r.il]||0)+1; });
+
+  el.innerHTML=`
+    <div class="sgrid">
+      <div class="scard"><div class="sc-l">Kayıt</div><div class="sc-v">${DB.length.toLocaleString('tr-TR')}</div></div>
+      <div class="scard"><div class="sc-l">Ada/Parsel</div><div class="sc-v">${adaSet.size.toLocaleString('tr-TR')}</div></div>
+      <div class="scard"><div class="sc-l">Malik</div><div class="sc-v">${malikSet.size.toLocaleString('tr-TR')}</div></div>
+      <div class="scard"><div class="sc-l">Alan (m²)</div><div class="sc-v">${fmtN(totalAlan,0)}</div></div>
+    </div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:12px">
+      <div style="font-size:13px;font-weight:500;color:var(--text2);margin-bottom:10px">En Fazla m² — İlk 10 Malik</div>
+      <canvas id="ch-top" height="260"></canvas>
+    </div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:12px">
+      <div style="font-size:13px;font-weight:500;color:var(--text2);margin-bottom:10px">Ada/Parsel Hisse Doluluk %</div>
+      <canvas id="ch-ap" height="220"></canvas>
+    </div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:12px">
+      <div style="font-size:13px;font-weight:500;color:var(--text2);margin-bottom:10px">İl Dağılımı</div>
+      <canvas id="ch-il" height="200"></canvas>
+    </div>`;
+
+  setTimeout(()=>{
+    const COLS=['#111827','#374151','#4b5563','#6b7280','#9ca3af'];
+    destroyChart('ch-top');
+    const c1=document.getElementById('ch-top');
+    if(c1) activeCharts['ch-top']=new Chart(c1,{type:'bar',
+      data:{labels:top10.map(([k])=>mName[k]||k),datasets:[{label:'m²',data:top10.map(([,v])=>+v.toFixed(2)),backgroundColor:'rgba(17,24,39,0.72)',borderRadius:5}]},
+      options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#9ca3af',font:{size:11}}},y:{ticks:{color:'#6b7280',font:{size:11}}}}}
+    });
+
+    destroyChart('ch-ap');
+    const c2=document.getElementById('ch-ap');
+    if(c2) activeCharts['ch-ap']=new Chart(c2,{type:'bar',
+      data:{labels:apEntries.map(([k])=>k.replace('_','/')),datasets:[{label:'%',data:apEntries.map(([,v])=>+(v*100).toFixed(2)),backgroundColor:apEntries.map(([,v])=>v>0.999?'#065f46':v>0.5?'#1e40af':'#92400e'),borderRadius:4}]},
+      options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#9ca3af',font:{size:10}}},y:{min:0,max:100,ticks:{color:'#9ca3af',callback:v=>v+'%'}}}}
+    });
+
+    destroyChart('ch-il');
+    const c3=document.getElementById('ch-il');
+    if(c3) activeCharts['ch-il']=new Chart(c3,{type:'doughnut',
+      data:{labels:Object.keys(ilC),datasets:[{data:Object.values(ilC),backgroundColor:COLS,borderWidth:2,borderColor:'var(--surface)'}]},
+      options:{responsive:true,plugins:{legend:{position:'right',labels:{font:{size:12},boxWidth:14}}}}
+    });
+  },100);
+}
+
+function renderAnAda(){
+  const el=document.getElementById('an-ada');
+  if(!DB.length){ el.innerHTML='<div class="empty"><div class="empty-ic">🗺</div><p>Veri yüklenmedi</p></div>'; return; }
+
+  const groups={};
+  DB.forEach(r=>{
+    const k=adaParselKey(r);
+    if(!groups[k]) groups[k]={ada:r.ada,parsel:r.parsel,alan:r.alan,mahalle:r.mahalle,rows:[]};
+    groups[k].rows.push(r);
+  });
+
+  const entries=Object.entries(groups).sort(([,a],[,b])=>Number(a.ada)-Number(b.ada)||Number(a.parsel)-Number(b.parsel));
+
+  el.innerHTML=`<div class="tbl-w"><table>
+    <thead><tr><th>Ada/P</th><th>Mahalle</th><th>Malik</th><th>Pay/Payda</th><th>%</th><th>Kişi m²</th></tr></thead>
+    <tbody>${entries.flatMap(([k,g])=>g.rows.map(r=>{
+      const h=parseHisse(r.pay,r.payda);
+      return `<tr data-apkey="${encodeURIComponent(k)}" onclick="showAdaDetail(decodeURIComponent(this.dataset.apkey))" style="cursor:pointer">
+        <td><b>${g.ada}/${g.parsel}</b></td>
+        <td style="font-size:12px">${g.mahalle||'—'}</td>
+        <td>${r.malik||'—'}</td>
+        <td>${r.hisse_str}</td>
+        <td>${fmtN(h*100,4)}%</td>
+        <td style="color:var(--green);font-weight:500">${fmtN(r.m2,2)}</td>
+      </tr>`;
+    })).join('')}</tbody>
+  </table></div>`;
+}
+
+function renderAnMalik(){
+  const el=document.getElementById('an-malik');
+  if(!DB.length){ el.innerHTML='<div class="empty"><div class="empty-ic">👤</div><p>Veri yüklenmedi</p></div>'; return; }
+
+  const groups={};
+  DB.forEach(r=>{
+    const k=r._mkey;
+    if(!groups[k]) groups[k]={name:r.malik,tc:r.kimlikNo,rows:[]};
+    groups[k].rows.push(r);
+  });
+
+  const entries=Object.entries(groups).sort(([,a],[,b])=>(a.name||'').localeCompare(b.name||'','tr'));
+  const apAlan={}; DB.forEach(r=>{ apAlan[adaParselKey(r)]=r.alan; });
+  const totalAlan=Object.values(apAlan).reduce((a,b)=>a+b,0);
+
+  el.innerHTML=`<div class="tbl-w"><table>
+    <thead><tr><th>#</th><th>Malik</th><th>TC</th><th>Parsel</th><th>Toplam m²</th><th>Pay %</th></tr></thead>
+    <tbody>${entries.map(([k,g],i)=>{
+      const apSet=new Set(g.rows.map(r=>adaParselKey(r)));
+      const totalM2=g.rows.reduce((s,r)=>s+r.m2,0);
+      return `<tr data-mkey="${encodeURIComponent(k)}" onclick="showMalikDetail(decodeURIComponent(this.dataset.mkey))" style="cursor:pointer">
+        <td style="color:var(--text3)">${i+1}</td>
+        <td><b>${g.name||'—'}</b>${!g.tc?'<br><span class="bdg bdg-r" style="font-size:10px">TC Yok</span>':''}</td>
+        <td style="font-size:12px;color:var(--text3)">${g.tc||'—'}</td>
+        <td><span class="bdg bdg-p">${apSet.size}</span></td>
+        <td style="color:var(--green);font-weight:500">${fmtN(totalM2,2)}</td>
+        <td style="font-size:12px">${totalAlan>0?fmtN(totalM2/totalAlan*100,2)+'%':'—'}</td>
+      </tr>`;
+    }).join('')}</tbody>
+  </table></div>`;
+}
+
+// ═══════════════════════════════════════════════════
+// RAPOR
+// ═══════════════════════════════════════════════════
+function renderRapor(){
+  const el=document.getElementById('rapor-content');
+  if(!DB.length){ el.innerHTML='<div class="empty"><div class="empty-ic">📄</div><p>Veri yüklenmedi</p></div>'; return; }
+
+  const adaSet=new Set(DB.map(adaParselKey));
+  const malikSet=new Set(DB.map(r=>r._mkey));
+  const apAlan={}; DB.forEach(r=>{ apAlan[adaParselKey(r)]=r.alan; });
+  const totalAlan=Object.values(apAlan).reduce((a,b)=>a+b,0);
+
+  const mData={};
+  DB.forEach(r=>{ const k=r._mkey; if(!mData[k]) mData[k]={name:r.malik,tc:r.kimlikNo,rows:[]}; mData[k].rows.push(r); });
+  const mSorted=Object.entries(mData).sort(([,a],[,b])=>b.rows.reduce((s,r)=>s+r.m2,0)-a.rows.reduce((s,r)=>s+r.m2,0));
+
+  const dateStr=new Date().toLocaleDateString('tr-TR',{day:'2-digit',month:'long',year:'numeric'});
+
+  el.innerHTML=`
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+        <div><div style="font-size:16px;font-weight:600">Taşınmaz Hisse Raporu</div><div style="font-size:13px;color:var(--text3)">${dateStr}</div></div>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-sm btn-primary" onclick="exportCSV()">⬇ CSV</button>
+          <button class="btn btn-sm" onclick="window.print()">🖨 Yazdır</button>
+        </div>
+      </div>
+      <div class="sgrid">
+        <div class="scard"><div class="sc-l">Kayıt</div><div class="sc-v">${DB.length.toLocaleString('tr-TR')}</div></div>
+        <div class="scard"><div class="sc-l">Ada/Parsel</div><div class="sc-v">${adaSet.size}</div></div>
+        <div class="scard"><div class="sc-l">Malik</div><div class="sc-v">${malikSet.size}</div></div>
+        <div class="scard"><div class="sc-l">Alan (m²)</div><div class="sc-v">${fmtN(totalAlan,0)}</div></div>
+      </div>
+    </div>
+
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:12px">
+      <div style="font-size:15px;font-weight:600;margin-bottom:10px">Malik Bazında m² Özeti</div>
+      <div class="tbl-w" style="margin:0"><table>
+        <thead><tr><th>#</th><th>Malik</th><th>TC</th><th>Parsel</th><th>Hisse Sayısı</th><th>Toplam m²</th><th>%</th></tr></thead>
+        <tbody>${mSorted.map(([k,g],i)=>{
+          const apSet=new Set(g.rows.map(r=>adaParselKey(r)));
+          const totalM2=g.rows.reduce((s,r)=>s+r.m2,0);
+          return `<tr>
+            <td style="color:var(--text3)">${i+1}</td>
+            <td><b>${g.name||'—'}</b></td>
+            <td style="font-size:12px;color:var(--text3)">${g.tc||'—'}</td>
+            <td>${apSet.size}</td>
+            <td>${g.rows.length}</td>
+            <td style="color:var(--green);font-weight:500">${fmtN(totalM2,2)}</td>
+            <td style="font-size:12px">${totalAlan>0?fmtN(totalM2/totalAlan*100,2)+'%':'—'}</td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table></div>
+    </div>
+
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:12px">
+      <div style="font-size:15px;font-weight:600;margin-bottom:10px">Tüm Kayıtlar (${DB.length.toLocaleString('tr-TR')})</div>
+      <div class="tbl-w" style="margin:0"><table>
+        <thead><tr><th>Ada</th><th>Parsel</th><th>Malik</th><th>TC</th><th>Pay/Payda</th><th>Alan m²</th><th>Kişi m²</th><th>Tarih</th><th>Tel</th></tr></thead>
+        <tbody>${DB.map(r=>`<tr>
+          <td>${r.ada}</td><td>${r.parsel}</td>
+          <td><b>${r.malik||'—'}</b></td>
+          <td style="font-size:11px;color:var(--text3)">${r.kimlikNo||'—'}</td>
+          <td>${r.hisse_str}</td>
+          <td>${fmtN(r.alan,2)}</td>
+          <td style="color:var(--green);font-weight:500">${fmtN(r.m2,2)}</td>
+          <td style="font-size:11px">${r.tapuTarihi||'—'}</td>
+          <td style="font-size:11px">${r.telefonlar.join(', ')||'—'}</td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>`;
+}
+
+function exportCSV(){
+  const hdrs=['il','ilce','mahalle','ada','parsel','malik','kimlikNo','babaAdi','pay','payda','hisse_str','alan','kisi_m2','tapuTarihi','telefonlar'];
+  const rows=DB.map(r=>hdrs.map(h=>{
+    if(h==='kisi_m2') return fmtN(r.m2,4).replace('.',',');
+    if(h==='telefonlar') return r.telefonlar.join(' / ');
+    if(h==='alan') return String(r.alan).replace('.',',');
+    return r[h]||'';
+  }).join(';'));
+  const csv='\uFEFF'+hdrs.join(';')+'\n'+rows.join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download='tasinmaz-rapor-'+new Date().toISOString().slice(0,10)+'.csv';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  toast('✓ CSV indirildi');
+}
+
+// ═══════════════════════════════════════════════════
+// MODAL
+// ═══════════════════════════════════════════════════
+function openModal(title, body){
+  document.getElementById('modal-title').textContent=title;
+  document.getElementById('modal-body').innerHTML=body;
+  document.getElementById('modal-bg').classList.add('on');
+  document.body.style.overflow='hidden';
+}
+function closeModal(){
+  document.getElementById('modal-bg').classList.remove('on');
+  document.body.style.overflow='';
+  ['ada-pie','malik-bar'].forEach(k=>destroyChart(k));
+}
+
+function showRecordDetail(id){
+  const r=DB.find(x=>x._id===id);
+  if(!r) return;
+  const body=`
+    <div class="dr"><span class="dr-l">İl / İlçe</span><span class="dr-v">${r.il} / ${r.ilce}</span></div>
+    <div class="dr"><span class="dr-l">Mahalle</span><span class="dr-v">${r.mahalle||'—'}</span></div>
+    <div class="dr"><span class="dr-l">Ada / Parsel</span><span class="dr-v">${r.ada} / ${r.parsel}</span></div>
+    <div class="dr"><span class="dr-l">Malik</span><span class="dr-v">${r.malik||'—'}</span></div>
+    <div class="dr"><span class="dr-l">TC Kimlik</span><span class="dr-v">${r.kimlikNo||'<span class="bdg bdg-r">Yok</span>'}</span></div>
+    <div class="dr"><span class="dr-l">Baba Adı</span><span class="dr-v">${r.babaAdi||'—'}</span></div>
+    <div class="dr"><span class="dr-l">Pay / Payda</span><span class="dr-v">${r.hisse_str} <span class="bdg bdg-b" style="margin-left:4px">${fmtN(parseHisse(r.pay,r.payda)*100,4)}%</span></span></div>
+    <div class="dr"><span class="dr-l">Parsel Alanı</span><span class="dr-v">${fmtM2(r.alan)}</span></div>
+    <div class="dr"><span class="dr-l">Kişi m²</span><span class="dr-v" style="color:var(--green);font-size:16px;font-weight:700">${fmtM2(r.m2)}</span></div>
+    <div class="dr"><span class="dr-l">Tapu Tarihi</span><span class="dr-v">${r.tapuTarihi||'—'}</span></div>
+    <div class="dr"><span class="dr-l">Telefon(lar)</span><span class="dr-v">${r.telefonlar.length?r.telefonlar.join('<br>'):'<span class="bdg bdg-r">Yok</span>'}</span></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px">
+      <button class="btn" data-apkey="${encodeURIComponent(adaParselKey(r))}" onclick="closeModal();setTimeout(()=>showAdaDetail(decodeURIComponent(this.dataset.apkey)),50)">Ada/Parsel</button>
+      <button class="btn" data-mkey="${encodeURIComponent(r._mkey)}" onclick="closeModal();setTimeout(()=>showMalikDetail(decodeURIComponent(this.dataset.mkey)),50)">Malik</button>
+    </div>`;
+  openModal(r.malik||'Kayıt', body);
+}
+
+// ═══════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════
+async function init(){
+  showLoading('Veritabanı açılıyor…');
+  try{
+    await openIDB();
+    DB = await idbGetAll();
+    // Recompute m2 in case of formula changes
+    DB.forEach(r=>{ if(!r.m2||!r._mkey){ r.m2=parseHisse(r.pay,r.payda)*r.alan; r._mkey=malikKey(r); } });
+    renderHome();
+  }catch(e){ toast('⚠ Veritabanı hatası: '+e.message); }
+  finally{ hideLoading(); }
+
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ closeModal(); closeImport(); } });
+}
+
+init();
+</script>
+</body>
+</html>
